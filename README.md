@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/gmail.svg" width="80" height="80" alt="GmailDock icon">
 
-  # GmailDock
+# GmailDock
 
   Fast, lightweight Gmail on your desktop.
 
@@ -23,26 +23,30 @@ GmailDock opens [mail.google.com](https://mail.google.com/) in your operating sy
 
 ## Features
 
-**Performance**
+### Performance
+
 - No bundled browser engine. GmailDock uses the webview your system already has: WebView2 on Windows and WebKit on macOS and Linux, so downloads stay small.
 - Lighter than running a whole browser just for Gmail: no browser toolbar, extensions, or other tabs running alongside it. The app shell around Gmail is written in Rust.
 - Gmail itself uses about the same memory as in a browser tab, because it is the same page. The savings come from everything around it.
 
-**Mail**
+### Mail
+
 - Gmail in its own desktop window on Windows, macOS, and Linux.
 - Inbox unread count on the taskbar or dock badge, in the window title, and in the tray tooltip.
 - Desktop notifications for new mail and finished downloads.
 - Add and switch between Google accounts using Google’s account chooser (shared browser session).
 - Open the GmailDock command surface with **Ctrl+K** (or **Cmd+K** on macOS): Gmail search, quick filters, Compose, Archive, Snooze, and Contacts. It also provides **Glass**, **Focus**, and **Compact** workspace modes.
 
-**Desktop**
+### Desktop
+
 - Runs in the system tray. Left-click opens Gmail; right-click for accounts, settings, updates, and Quit.
 - Global shortcut to show or hide the window: Ctrl+Shift+G (Cmd+Shift+G on macOS) by default.
 - Starts at login, optionally minimized to the tray.
 - Remembers window size, position, and zoom.
 - Opens Docs, Drive, Calendar, and other links from Gmail in your default browser; Gmail, sign-in, and attachments stay in the app.
 
-**Settings and updates in the tray menu**
+### Settings and updates in the tray menu
+
 - **Preferences**: start at login, start minimized, keep running when closed, new mail notifications, link handling, and automatic update checks.
 - **Zoom** from 50% to 200%, and a choice of **show or hide shortcut** (or off).
 - A small **Preferences…** window (tray, or Cmd+, on macOS) for a custom shortcut, diagnostics you can copy, and resetting preferences.
@@ -141,7 +145,6 @@ by the original author.
 GmailDock is an independent, unofficial wrapper. It is not affiliated with or endorsed by Google. The icon adapts Google's [Gmail artwork](https://knowledge.workspace.google.com/admin/getting-started/brand-your-internal-communications-with-google-workspace). The account-menu adjustment depends on Google's page markup and may need changes when Gmail updates its interface.
 
 Inspired by [whatRust](https://github.com/karem505/whatRust).
-
 
 ## First-time repository publishing
 

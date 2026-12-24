@@ -19,11 +19,3 @@ the upstream-derived software.
 
 Gmail and Google are trademarks of Google LLC. GmailDock Custom is unofficial and is not
 affiliated with, sponsored by, or endorsed by Google.
-
-# Upstream project and attribution
-
-- Original project: https://github.com/nooblk-98/gmaildock
-- Original upstream author: Lahiru S. Liyanage.
-- License: MIT; see the preserved LICENSE file.
-- This repository is an independent community-maintained fork.
-- Modifications in this repository are maintained separately from upstream.

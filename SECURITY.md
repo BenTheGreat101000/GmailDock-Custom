@@ -5,7 +5,7 @@
 Please do not open a public issue for a security problem.
 
 Use GitHub's private vulnerability reporting:
-https://github.com/BenTheGreat101000/GmailDock-Custom/security/advisories/new
+<https://github.com/BenTheGreat101000/GmailDock-Custom/security/advisories/new>
 
 Include the GmailDock version (shown at the top of the tray menu), your platform, and the steps
 needed to reproduce the issue.

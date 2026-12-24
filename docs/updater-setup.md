@@ -5,7 +5,7 @@ repository-specific key pair, update the public key, and store the private key a
 `TAURI_SIGNING_PRIVATE_KEY` GitHub Actions secret. It keeps the private key in your local
 `$HOME\.tauri` directory; back it up securely and never commit or share it.
 
-The updater endpoint targets this repository: https://github.com/BenTheGreat101000/GmailDock-Custom. The public key currently in `src-tauri/tauri.conf.json` is inherited from the upstream project. It is **not** a signing key for this fork. The release workflow blocks tagged releases until a fork-specific public key is configured.
+The updater endpoint targets this repository: <https://github.com/BenTheGreat101000/GmailDock-Custom>. The public key currently in `src-tauri/tauri.conf.json` is inherited from the upstream project. It is **not** a signing key for this fork. The release workflow blocks tagged releases until a fork-specific public key is configured.
 
 Before publishing a fork release, create a new updater key pair and configure both halves. In Windows PowerShell, run these commands from the repository root:
 
