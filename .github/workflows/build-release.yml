@@ -1,0 +1,239 @@
+name: Build and release
+
+on:
+  # Pull requests already run every check before merge, and a release tag runs them again,
+  # so pushes to the default branch only repeated that work (twice per release commit + tag).
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          test "$GITHUB_REF_NAME" = "v$version" || {
+            echo "::error::Tag $GITHUB_REF_NAME does not match app version v$version"
+            exit 1
+          }
+          test -f ".github/release-notes/$GITHUB_REF_NAME.md" || {
+            echo "::error::Missing release notes for $GITHUB_REF_NAME"
+            exit 1
+          }
+      - name: Verify fork updater configuration
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node scripts/verify-updater-config.mjs "$GITHUB_REPOSITORY"
+      - name: Require updater signing key for releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || {
+            echo "::error::Set the TAURI_SIGNING_PRIVATE_KEY repository secret before releasing"
+            exit 1
+          }
+      - name: Create one draft release before parallel builds
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --draft --title "GmailDock $GITHUB_REF_NAME" \
+              --notes-file ".github/release-notes/$GITHUB_REF_NAME.md"
+          fi
+
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Regression checks
+        run: npm run check
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: check
+      - name: Format
+        run: cargo fmt --check
+        working-directory: src-tauri
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: src-tauri
+      - name: Tests
+        run: cargo test
+        working-directory: src-tauri
+
+  build:
+    # Full builds run for tags, pull requests and manual runs.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/v')
+    needs: [validate, check]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            args: --target x86_64-unknown-linux-gnu
+          - platform: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            args: --target aarch64-unknown-linux-gnu
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: --target x86_64-pc-windows-msvc
+          - platform: windows-latest
+            target: aarch64-pc-windows-msvc
+            args: --target aarch64-pc-windows-msvc --bundles nsis
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dependencies
+        if: startsWith(matrix.platform, 'ubuntu-')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+      - name: Put clang on PATH for Windows ARM64
+        if: matrix.target == 'aarch64-pc-windows-msvc'
+        shell: pwsh
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value 'C:\Program Files\LLVM\bin'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.target }}
+      - run: npm ci
+      - name: Native platform tests
+        if: matrix.target == 'x86_64-pc-windows-msvc' || matrix.target == 'aarch64-apple-darwin'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }}
+      - name: Load release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: release_notes
+        shell: bash
+        run: |
+          {
+            echo 'body<<GMAILDOCK_RELEASE_NOTES'
+            cat ".github/release-notes/$GITHUB_REF_NAME.md"
+            echo 'GMAILDOCK_RELEASE_NOTES'
+          } >> "$GITHUB_OUTPUT"
+      - name: Build and attach bundles
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          releaseName: GmailDock ${{ github.ref_name }}
+          releaseBody: ${{ steps.release_notes.outputs.body }}
+          releaseDraft: true
+          prerelease: false
+          # latest.json is built once in the publish job; parallel uploads here overwrite each other.
+          uploadUpdaterJson: false
+          args: ${{ startsWith(github.ref, 'refs/tags/v') && format('--config src-tauri/tauri.release.conf.json {0}', matrix.args) || matrix.args }}
+      - name: Upload build artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gmaildock-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/**
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the updater manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/updater-manifest.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/latest.json"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/latest.json" --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Validate the updater manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern latest.json --dir "$RUNNER_TEMP/updater" --clobber
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const expected = ["windows-x86_64-nsis", "windows-x86_64-msi", "windows-aarch64-nsis", "darwin-x86_64-app", "darwin-aarch64-app", "linux-x86_64-appimage", "linux-x86_64-deb", "linux-x86_64-rpm", "linux-aarch64-appimage", "linux-aarch64-deb", "linux-aarch64-rpm"];
+            const missing = expected.filter((platform) => !manifest.platforms?.[platform]);
+            if (missing.length > 0) {
+              console.error("latest.json is missing: " + missing.join(", "));
+              process.exit(1);
+            }
+            const broken = Object.entries(manifest.platforms)
+              .filter(([, entry]) => !/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/releases\/assets\/\d+$/.test(entry.url ?? "") || !entry.signature)
+              .map(([platform]) => platform);
+            if (broken.length > 0) {
+              console.error("latest.json has unstable URLs or missing signatures: " + broken.join(", "));
+              process.exit(1);
+            }
+            console.log("latest.json covers every supported platform");
+          ' "$RUNNER_TEMP/updater/latest.json"
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+  audit:
+    runs-on: ubuntu-latest
+    # audit-check reports its result as a check run on pushes and tags.
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: src-tauri

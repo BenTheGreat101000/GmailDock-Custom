@@ -1,0 +1,18 @@
+name: Question
+description: Ask a question about GmailDock Custom.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you need help with?
+      description: Do not include email content, personal information, passwords, or tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What have you already tried?
+    validations:
+      required: false

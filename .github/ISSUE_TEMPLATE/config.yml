@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and downloads
+    url: https://github.com/BenTheGreat101000/GmailDock-Custom#readme
+    about: Read the project documentation and Releases page.
+  - name: Security reporting
+    url: https://github.com/BenTheGreat101000/GmailDock-Custom/security/advisories/new
+    about: Report security issues privately.

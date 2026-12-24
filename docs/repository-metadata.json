@@ -1,0 +1,8 @@
+{
+    "name":  "GmailDock Custom",
+    "description":  "Independent community-maintained Gmail desktop wrapper built with Rust and Tauri.",
+    "repository":  "https://github.com/BenTheGreat101000/GmailDock-Custom",
+    "upstream":  "https://github.com/nooblk-98/gmaildock",
+    "upstreamAuthor":  "Lahiru S. Liyanage",
+    "license":  "MIT"
+}

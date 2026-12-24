@@ -1,0 +1,29 @@
+GmailDock Custom is an independently maintained fork of GmailDock:
+https://github.com/nooblk-98/gmaildock
+
+Original project author and copyright holder: Lahiru S Liyanage
+GitHub: https://github.com/nooblk-98
+
+The original MIT license and copyright notice are preserved in LICENSE.
+This fork's changes are maintained separately and are not official upstream releases.
+
+Gmail and Google are trademarks of Google LLC. This project is an unofficial desktop
+wrapper and is not affiliated with, endorsed by, or sponsored by Google.
+
+Tauri, WebView2, WebKitGTK, and other dependencies are covered by their respective
+licenses. See package-lock.json and src-tauri/Cargo.lock for resolved versions.
+
+UPSTREAM PROJECT ATTRIBUTION
+============================
+
+Original project:
+https://github.com/nooblk-98/gmaildock
+
+Original upstream author:
+Lahiru S. Liyanage.
+
+The upstream project is distributed under the MIT License.
+See LICENSE for the license text.
+
+This attribution supplements and does not replace existing copyright
+or license notices.
